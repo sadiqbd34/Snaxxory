@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "POS and customer storefront order record with settlement and void audit metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ticketNo": { "type": "string" },
+        "status": { "type": "string" },
+        "total": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "dueAmount": { "type": "number" },
+        "isSettled": { "type": "boolean" },
+        "paymentMethod": { "type": "string" },
+        "settlementApprovalId": { "type": "string" },
+        "settlementStaffUid": { "type": "string" },
+        "settlementApprovedByUid": { "type": "string" },
+        "settlementApprovalReason": { "type": "string" },
+        "settlementExtraDiscount": { "type": "number" },
+        "voidApprovalId": { "type": "string" },
+        "voidReason": { "type": "string" },
+        "voidApprovedByUid": { "type": "string" },
+        "voidedByUid": { "type": "string" },
+        "voidedByRole": { "type": "string" }
+      },
+      "required": ["id", "status", "total", "grandTotal"]
+    },
+    "VoidApproval": {
+      "title": "VoidApproval",
+      "description": "Immutable Admin approval record authorizing a Manager to void an eligible order",
+      "type": "object",
+      "properties": {
+        "approvalId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "managerUid": { "type": "string" },
+        "managerName": { "type": "string" },
+        "reason": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "adminName": { "type": "string" },
+        "status": { "type": "string", "enum": ["approved"] },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["approvalId", "orderId", "managerUid", "reason", "adminUid", "status", "createdAt"]
+    },
+    "SettlementApproval": {
+      "title": "SettlementApproval",
+      "description": "Immutable Admin approval record authorizing extra discount or due settlement",
+      "type": "object",
+      "properties": {
+        "approvalId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "staffUid": { "type": "string" },
+        "staffRole": { "type": "string" },
+        "reason": { "type": "string" },
+        "extraDiscount": { "type": "number" },
+        "dueAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "adminName": { "type": "string" },
+        "status": { "type": "string", "enum": ["approved"] },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["approvalId", "orderId", "staffUid", "reason", "extraDiscount", "dueAmount", "paidAmount", "total", "paymentMethod", "adminUid", "status", "createdAt"]
+    },
+    "DueCollectionReceipt": {
+      "title": "DueCollectionReceipt",
+      "description": "Immutable receipt created by Admin, Manager, or Cashier when collecting customer due",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "dueLedgerId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "ticketNo": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "branchName": { "type": "string" },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "dateStr": { "type": "string" },
+        "createdAt": { "type": "integer" },
+        "collectedByUid": { "type": "string" },
+        "collectedByName": { "type": "string" },
+        "collectedByRole": { "type": "string" }
+      },
+      "required": ["id", "dueLedgerId", "amount", "paymentMethod", "createdAt"]
+    },
+    "ActivityLogEntry": {
+      "title": "ActivityLogEntry",
+      "description": "Append-only central activity audit log entry",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "branch": { "type": "string" },
+        "category": { "type": "string" },
+        "action": { "type": "string" },
+        "description": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "ticketNumber": { "type": "string" },
+        "changedFields": { "type": "array" },
+        "timestamp": { "type": "integer" },
+        "source": { "type": "string", "enum": ["client", "failed-login-client"] }
+      },
+      "required": ["actorUid", "actorName", "actorEmail", "actorRole", "branch", "category", "action", "description", "targetType", "targetId", "ticketNumber", "changedFields", "timestamp", "source"]
+    },
+    "StaffProfile": {
+      "title": "StaffProfile",
+      "description": "Staff RBAC profile used by security rules to authorize Admin, Manager, Cashier, Kitchen, and Rider operations",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["Admin", "admin", "Manager", "manager", "Cashier", "cashier", "Kitchen", "kitchen", "Rider", "rider"] },
+        "branch": { "type": "string" },
+        "active": { "type": "boolean" },
+        "employeeId": { "type": "string" }
+      },
+      "required": ["role", "active"]
+    },
+    "CouponOffer": {
+      "title": "CouponOffer",
+      "description": "Promotional discount coupon readable by signed-in users and managed by Admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "type": { "type": "string", "enum": ["percent", "flat"] },
+        "value": { "type": "number" },
+        "minimum": { "type": "number" },
+        "from": { "type": "string" },
+        "until": { "type": "string" },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] }
+      },
+      "required": ["code", "type", "value", "status"]
+    },
+    "CustomerPrivateProfile": {
+      "title": "CustomerPrivateProfile",
+      "description": "Self-owned customer CRM profile restricted to safe contact and last-order fields",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "lastOrderAt": { "type": "integer" },
+        "lastOrderId": { "type": "string" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/artifacts/{appId}/public/data/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Restaurant and storefront orders"
+    },
+    "/artifacts/{appId}/public/data/voidApprovals/{approvalId}": {
+      "schema": { "$ref": "#/entities/VoidApproval" },
+      "description": "Admin approval audit records for voiding orders"
+    },
+    "/artifacts/{appId}/public/data/settlementApprovals/{approvalId}": {
+      "schema": { "$ref": "#/entities/SettlementApproval" },
+      "description": "Admin approval audit records for discounted or partial-due settlements"
+    },
+    "/artifacts/{appId}/public/data/dueCollections/{receiptId}": {
+      "schema": { "$ref": "#/entities/DueCollectionReceipt" },
+      "description": "Customer due payment collection receipts"
+    },
+    "/artifacts/{appId}/private/data/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLogEntry" },
+      "description": "Immutable central activity audit log"
+    },
+    "/artifacts/{appId}/private/data/staff/{staffUid}": {
+      "schema": { "$ref": "#/entities/StaffProfile" },
+      "description": "Active staff role profiles"
+    },
+    "/artifacts/{appId}/private/data/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/CouponOffer" },
+      "description": "Promo coupons"
+    },
+    "/artifacts/{appId}/private/data/customers/{customerUid}": {
+      "schema": { "$ref": "#/entities/CustomerPrivateProfile" },
+      "description": "Customer CRM profiles"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+  <defs>
+    <radialGradient id="bgP" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2a2521"/>
+      <stop offset="100%" stop-color="#141210"/>
+    </radialGradient>
+    <linearGradient id="custardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff2be"/>
+      <stop offset="60%" stop-color="#fcd881"/>
+      <stop offset="100%" stop-color="#e8b14a"/>
+    </linearGradient>
+    <linearGradient id="caramelGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5a1e05"/>
+      <stop offset="40%" stop-color="#8a370b"/>
+      <stop offset="100%" stop-color="#c45d13"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="300" rx="30" fill="url(#bgP)"/>
+  <!-- White ceramic dessert plate -->
+  <ellipse cx="150" cy="205" rx="110" ry="45" fill="#26221f" stroke="#3b3530" stroke-width="3"/>
+  <ellipse cx="150" cy="200" rx="90" ry="32" fill="#ffffff" opacity="0.95"/>
+  <ellipse cx="150" cy="198" rx="80" ry="26" fill="#f4ebd9"/>
+  <!-- Caramel pool on plate -->
+  <ellipse cx="150" cy="195" rx="58" ry="18" fill="url(#caramelGrad)" opacity="0.85"/>
+  <!-- Pudding body -->
+  <path d="M105 170 L115 115 C115 105, 185 105, 185 115 L195 170 C195 185, 105 185, 105 170 Z" fill="url(#custardGrad)"/>
+  <!-- Caramel sauce top layer -->
+  <ellipse cx="150" cy="115" rx="35" ry="12" fill="url(#caramelGrad)"/>
+  <!-- Caramel drip down the side -->
+  <path d="M130 118 Q128 140 126 155 Q129 160 133 150 Q135 130 137 120 Z" fill="#7a2e08"/>
+  <path d="M165 120 Q168 138 172 152 Q175 156 177 148 Q174 132 171 121 Z" fill="#7a2e08"/>
+  <!-- Glossy specular highlight -->
+  <ellipse cx="145" cy="112" rx="18" ry="5" fill="#ffffff" opacity="0.5"/>
+  <!-- Mint leaf garnish -->
+  <path d="M150 108 C140 98, 142 90, 153 96 C164 90, 166 98, 156 108 Z" fill="#388e3c"/>
+</svg>

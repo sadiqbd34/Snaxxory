@@ -1,0 +1,222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function staffPath(appId, uid) {
+      return /databases/$(database)/documents/artifacts/$(appId)/private/data/staff/$(uid);
+    }
+
+    function hasRole(appId, roles) {
+      return signedIn()
+        && exists(staffPath(appId, request.auth.uid))
+        && get(staffPath(appId, request.auth.uid)).data.active == true
+        && get(staffPath(appId, request.auth.uid)).data.role in roles;
+    }
+
+    function isAdmin(appId) {
+      return hasRole(appId, ['Admin', 'admin']);
+    }
+
+    function isManager(appId) {
+      return hasRole(appId, ['Manager', 'manager']);
+    }
+
+    function isOperationalStaff(appId) {
+      return hasRole(appId, ['Manager', 'manager', 'Cashier', 'cashier', 'Kitchen', 'kitchen', 'Rider', 'rider']);
+    }
+
+    function isCashHandlingStaff(appId) {
+      return hasRole(appId, ['Manager', 'manager', 'Cashier', 'cashier']);
+    }
+
+    function orderIsVoidEligible(orderData) {
+      return orderData.status != 'voided'
+        && orderData.get('isSettled', false) != true
+        && orderData.get('paidAmount', 0) <= 0
+        && orderData.get('dueAmount', 0) <= 0
+        && !(orderData.status in ['delivered', 'completed']);
+    }
+
+    function settlementApprovalPath(appId, approvalId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/public/data/settlementApprovals/$(approvalId);
+    }
+
+    function hasSettlementChangesRequiringApproval() {
+      return request.resource.data.get('discount', 0) > resource.data.get('discount', 0)
+        || request.resource.data.get('dueAmount', 0) > resource.data.get('dueAmount', 0)
+        || request.resource.data.get('total', 0) < resource.data.get('total', 0);
+    }
+
+    function hasMatchingAdminSettlementApproval(appId, orderId) {
+      return request.resource.data.get('settlementApprovalId', '') is string
+        && exists(settlementApprovalPath(appId, request.resource.data.settlementApprovalId))
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.status == 'approved'
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.orderId == orderId
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.staffUid == request.auth.uid
+        && request.resource.data.get('settlementStaffUid', '') == request.auth.uid
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.adminUid == request.resource.data.get('settlementApprovedByUid', '')
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.reason == request.resource.data.get('settlementApprovalReason', '')
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.extraDiscount == request.resource.data.get('settlementExtraDiscount', 0)
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.dueAmount == request.resource.data.get('dueAmount', 0)
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.paidAmount == request.resource.data.get('paidAmount', 0)
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.total == request.resource.data.get('total', 0)
+        && get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.paymentMethod == request.resource.data.get('paymentMethod', '')
+        && request.resource.data.get('discount', 0) - resource.data.get('discount', 0)
+          == get(settlementApprovalPath(appId, request.resource.data.settlementApprovalId)).data.extraDiscount
+        && request.resource.data.get('isSettled', false) == true
+        && resource.data.get('isSettled', false) != true;
+    }
+
+    function voidApprovalPath(appId, approvalId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/public/data/voidApprovals/$(approvalId);
+    }
+
+    function hasMatchingAdminVoidApproval(appId, orderId) {
+      return request.resource.data.voidApprovalId is string
+        && exists(voidApprovalPath(appId, request.resource.data.voidApprovalId))
+        && get(voidApprovalPath(appId, request.resource.data.voidApprovalId)).data.status == 'approved'
+        && get(voidApprovalPath(appId, request.resource.data.voidApprovalId)).data.orderId == orderId
+        && get(voidApprovalPath(appId, request.resource.data.voidApprovalId)).data.managerUid == request.auth.uid
+        && get(voidApprovalPath(appId, request.resource.data.voidApprovalId)).data.reason == request.resource.data.voidReason
+        && get(voidApprovalPath(appId, request.resource.data.voidApprovalId)).data.adminUid == request.resource.data.voidApprovedByUid
+        && request.resource.data.voidedByUid == request.auth.uid
+        && request.resource.data.voidedByRole in ['Manager', 'manager']
+        && request.resource.data.status == 'voided'
+        && orderIsVoidEligible(resource.data);
+    }
+
+    // Customer storefront may create new orders after Firebase Auth (including Anonymous Auth).
+    // Legacy order reads remain signed-in only; customer-private ownership migration is still needed.
+    match /artifacts/{appId}/public/data/orders/{orderId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.status != 'voided';
+      allow update: if (isAdmin(appId)
+          && (request.resource.data.status != 'voided' || orderIsVoidEligible(resource.data)))
+        || (isManager(appId)
+          && request.resource.data.status == 'voided'
+          && hasMatchingAdminVoidApproval(appId, orderId))
+        || (isOperationalStaff(appId)
+          && request.resource.data.status != 'voided'
+          && resource.data.status != 'voided'
+          && (!hasSettlementChangesRequiringApproval() || hasMatchingAdminSettlementApproval(appId, orderId)));
+      allow delete: if isAdmin(appId);
+    }
+
+    // Admin-only immutable audit document for Manager void approval.
+    match /artifacts/{appId}/public/data/voidApprovals/{approvalId} {
+      allow create: if isAdmin(appId)
+        && request.resource.data.approvalId == approvalId
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.status == 'approved';
+      allow read, update, delete: if isAdmin(appId);
+    }
+
+    // Admin-only immutable audit document for discount / due settlement approvals.
+    match /artifacts/{appId}/public/data/settlementApprovals/{approvalId} {
+      allow create: if isAdmin(appId)
+        && request.resource.data.approvalId == approvalId
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.status == 'approved';
+      allow read: if isAdmin(appId);
+      allow update, delete: if false;
+    }
+
+    // Due payment receipts contain customer and payment details; only operational staff can read or create them.
+    match /artifacts/{appId}/public/data/dueCollections/{receiptId} {
+      allow read, create: if isAdmin(appId) || isCashHandlingStaff(appId);
+      allow update: if false;
+      allow delete: if isAdmin(appId);
+    }
+
+    // Compatibility rule for existing public POS collections.
+    // This is intentionally broad for backward compatibility and must be narrowed before production.
+    // Orders, approvals and due receipts are excluded so this rule cannot bypass their checks.
+    match /artifacts/{appId}/public/data/{collectionName}/{documentId} {
+      allow read, write: if signedIn()
+        && collectionName != 'orders'
+        && collectionName != 'voidApprovals'
+        && collectionName != 'settlementApprovals'
+        && collectionName != 'dueCollections';
+    }
+
+    // Central Activity Log: only active Admin can read.
+    // Signed-in users may append a record attributed to their own Firebase UID.
+    // Client-created logs are best-effort audit records, not tamper-proof security evidence.
+    match /artifacts/{appId}/private/data/activityLogs/{logId} {
+      allow read: if isAdmin(appId);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll([
+          'actorUid', 'actorName', 'actorEmail', 'actorRole', 'branch',
+          'category', 'action', 'description', 'targetType', 'targetId',
+          'ticketNumber', 'changedFields', 'timestamp', 'source'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'actorUid', 'actorName', 'actorEmail', 'actorRole', 'branch',
+          'category', 'action', 'description', 'targetType', 'targetId',
+          'ticketNumber', 'changedFields', 'timestamp', 'source'
+        ])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorName is string
+        && request.resource.data.actorEmail is string
+        && request.resource.data.actorRole is string
+        && request.resource.data.branch is string
+        && request.resource.data.category is string
+        && request.resource.data.action is string
+        && request.resource.data.description is string
+        && request.resource.data.targetType is string
+        && request.resource.data.targetId is string
+        && request.resource.data.ticketNumber is string
+        && request.resource.data.changedFields is list
+        && request.resource.data.timestamp is int
+        && request.resource.data.source in ['client', 'failed-login-client'];
+      allow update, delete: if false;
+    }
+
+    // Failed-login rate-limit metadata is server-only and is never exposed to clients.
+    match /artifacts/{appId}/private/data/activityLogRateLimits/{networkKey} {
+      allow read, write: if false;
+    }
+
+    // Staff may read their own profile; Admin can list and manage all staff accounts.
+    match /artifacts/{appId}/private/data/staff/{staffUid} {
+      allow get: if signedIn() && (request.auth.uid == staffUid || isAdmin(appId));
+      allow list: if isAdmin(appId);
+      allow create, update, delete: if isAdmin(appId);
+    }
+
+    // Active coupons are safe to read at checkout; only Admin can create, change or remove them.
+    match /artifacts/{appId}/private/data/coupons/{couponId} {
+      allow get: if signedIn();
+      allow list: if isAdmin(appId);
+      allow create, update, delete: if isAdmin(appId);
+    }
+
+    // Customers can read/write only their own safe CRM profile; Admin can manage all customer records.
+    // Sensitive employee and payroll fields are not accepted in customer-owned writes.
+    match /artifacts/{appId}/private/data/customers/{customerUid} {
+      allow get: if signedIn() && (request.auth.uid == customerUid || isAdmin(appId));
+      allow list: if isAdmin(appId);
+      allow create: if signedIn()
+        && request.auth.uid == customerUid
+        && request.resource.data.uid == customerUid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'phone', 'email', 'lastOrderAt', 'lastOrderId', 'createdAt']);
+      allow update: if isAdmin(appId)
+        || (signedIn()
+          && request.auth.uid == customerUid
+          && request.resource.data.uid == customerUid
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'phone', 'email', 'lastOrderAt', 'lastOrderId', 'createdAt']));
+      allow delete: if isAdmin(appId);
+    }
+
+    // Purchases, coupons, employees and suppliers are Admin-only.
+    match /artifacts/{appId}/private/data/{collectionName}/{documentId} {
+      allow read, write: if isAdmin(appId)
+        && collectionName != 'activityLogs'
+        && collectionName != 'activityLogRateLimits';
+    }
+  }
+}

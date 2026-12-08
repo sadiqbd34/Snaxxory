@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      window.addEventListener(
+        'error',
+        function (event) {
+          var filename = (event && event.filename) || '';
+          if (
+            filename.indexOf('chrome-extension://') === 0 ||
+            filename.indexOf('moz-extension://') === 0
+          ) {
+            event.stopImmediatePropagation();
+            event.preventDefault();
+          }
+        },
+        true
+      );
+    </script>
+    <title>SNAXXORY Kabab & BBQ POS</title>
+    <link rel="icon" type="image/jpeg" href="/assets/aistudio/logo_65d5dd9d.jpeg" />
+    <link rel="shortcut icon" type="image/jpeg" href="/assets/aistudio/logo_65d5dd9d.jpeg" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/logo_65d5dd9d.jpeg" />
+    <meta name="description" content="Complete Restaurant POS, Live Inventory Deduction, Recipe Costing, PIN Security, and Data Backup system for SNAXXORY Kabab & BBQ." />
+    <meta property="og:title" content="SNAXXORY Kabab & BBQ POS" />
+    <meta property="og:description" content="Complete Restaurant POS, Live Inventory Deduction, Recipe Costing, PIN Security, and Data Backup system for SNAXXORY Kabab & BBQ." />
+    <meta property="og:image" content="/assets/aistudio/logo_65d5dd9d.jpeg" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/assets/aistudio/logo_65d5dd9d.jpeg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  </head>
+  <body class="bg-stone-900 text-stone-100 antialiased font-sans selection:bg-amber-500 selection:text-stone-950">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

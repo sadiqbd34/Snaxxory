@@ -1,0 +1,6 @@
+{
+  "name": "SNAXXORY Kabab & BBQ POS",
+  "description": "Complete Restaurant POS, Live Inventory Deduction, Recipe Costing, PIN Security, and Data Backup system for SNAXXORY Kabab & BBQ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

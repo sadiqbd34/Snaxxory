@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+  }
+  
+  .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .font-bengali {
+    font-family: 'Hind Siliguri', sans-serif;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(168, 162, 158, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 162, 158, 0.45);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.flame-glow {
+  box-shadow: 0 12px 35px -8px rgba(234, 88, 12, 0.45);
+}
+
+.flame-text {
+  background: linear-gradient(135deg, #fbbf24 0%, #f97316 50%, #ef4444 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.metal-vip-card {
+  background: radial-gradient(circle at top right, rgba(251, 191, 36, 0.22), transparent 55%),
+              linear-gradient(135deg, #1e293b 0%, #0f172a 52%, #334155 100%);
+}
+
+/* Print Styles for Thermal POS Receipt, Financial Reports, Staff ID Cards & QR Codes */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  body:not([data-print-mode]) #printable-receipt,
+  body:not([data-print-mode]) #printable-receipt *,
+  body[data-print-mode="receipt"] #printable-receipt,
+  body[data-print-mode="receipt"] #printable-receipt * {
+    visibility: visible;
+  }
+
+  body:not([data-print-mode]) #printable-receipt,
+  body[data-print-mode="receipt"] #printable-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    margin: 0;
+    padding: 10px;
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+  }
+
+  body[data-print-mode="full"] #printable-full-report,
+  body[data-print-mode="full"] #printable-full-report * {
+    visibility: visible;
+  }
+
+  body[data-print-mode="full"] #printable-full-report {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 16px;
+    background: white !important;
+    color: #111 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  body[data-print-mode="idcard"] #printable-idcard,
+  body[data-print-mode="idcard"] #printable-idcard * {
+    visibility: visible;
+  }
+
+  body[data-print-mode="idcard"] #printable-idcard {
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    box-shadow: none !important;
+  }
+
+  body[data-print-mode="qr"] #printable-qr-grid,
+  body[data-print-mode="qr"] #printable-qr-grid * {
+    visibility: visible;
+  }
+
+  body[data-print-mode="qr"] #printable-qr-grid {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    background: white !important;
+  }
+
+  body[data-print-mode="qr"] .qr-print-card {
+    background: white !important;
+    color: black !important;
+    border: 1px solid #d6d3d1 !important;
+    break-inside: avoid;
+  }
+}
